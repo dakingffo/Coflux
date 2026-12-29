@@ -93,7 +93,7 @@ namespace coflux {
                                 >(basic_task_result).value());
                         }
                         stop_source_.request_stop();
-                        if (!already_suspend_.load(std::memory_order_acquire)) {
+                        if (!already_suspend_.load(std::memory_order_seq_cst)) {
                             return;
                         }
                         std::coroutine_handle<> handle_to_resume = continuation_.exchange(nullptr);
@@ -121,7 +121,7 @@ namespace coflux {
                             result->second.template emplace<I>();
                         }
                         stop_source_.request_stop();
-                        if (!already_suspend_.load(std::memory_order_acquire)) {
+                        if (!already_suspend_.load(std::memory_order_seq_cst)) {
                             return;
                         }
                         std::coroutine_handle<> handle_to_resume = continuation_.exchange(nullptr);
@@ -158,9 +158,9 @@ namespace coflux {
                 };
                 set_callback((std::make_index_sequence<N>()));
 
-                already_suspend_ = true;
+                already_suspend_.store(true, std::memory_order_seq_cst);
 
-                if (result->first.load(std::memory_order_acquire) != -1 && continuation_.exchange(nullptr)) {
+                if (result->first.load(std::memory_order_seq_cst) != -1 && continuation_.exchange(nullptr)) {
                     return false;
                 }
                 else {
@@ -274,8 +274,8 @@ namespace coflux {
                             std::remove_reference_t<decltype(basic_task_result)>>
                             >(basic_task_result).value());
                     }
-                    if (result->first.fetch_sub(1, std::memory_order_acq_rel) == 1) {
-                        if (!already_suspend_.load(std::memory_order_acquire)) {
+                    if (result->first.fetch_sub(1, std::memory_order_seq_cst) == 1) {
+                        if (!already_suspend_.load(std::memory_order_seq_cst)) {
                             return;
                         }
                         std::coroutine_handle<> handle_to_resume = continuation_.exchange(nullptr);
@@ -304,8 +304,8 @@ namespace coflux {
                     else {
                         get<I>(result->second).emplace();
                     }
-                    if (result->first.fetch_sub(1, std::memory_order_acq_rel) == 1) {
-                        if (!already_suspend_.load(std::memory_order_acquire)) {
+                    if (result->first.fetch_sub(1, std::memory_order_seq_cst) == 1) {
+                        if (!already_suspend_.load(std::memory_order_seq_cst)) {
                             return;
                         }
                         std::coroutine_handle<> handle_to_resume = continuation_.exchange(nullptr);
@@ -342,8 +342,8 @@ namespace coflux {
                 };
                 set_callback((std::make_index_sequence<N>()));
 
-                already_suspend_.store(true, std::memory_order_release);
-                if (result->first.load(std::memory_order_acquire) == 0 && continuation_.exchange(nullptr)) {
+                already_suspend_.store(true, std::memory_order_seq_cst);
+                if (result->first.load(std::memory_order_seq_cst) == 0 && continuation_.exchange(nullptr)) {
                     return false;
                 }
                 else {
@@ -463,7 +463,7 @@ namespace coflux {
                         return;
                     }
                     else {
-                        std::size_t current_count = result->first.fetch_add(1, std::memory_order_acq_rel) + 1;
+                        std::size_t current_count = result->first.fetch_add(1, std::memory_order_seq_cst) + 1;
                         bool try_resume_from_this = false;
                         if (current_count > n) {
                             return;
@@ -496,7 +496,7 @@ namespace coflux {
                         }
                         if (try_resume_from_this) {
                             stop_source_.request_stop();
-                            if (!already_suspend_.load(std::memory_order_acquire)) {
+                            if (!already_suspend_.load(std::memory_order_seq_cst)) {
                                 return;
                             }
                             std::coroutine_handle<> handle_to_resume = continuation_.exchange(nullptr);
@@ -513,7 +513,7 @@ namespace coflux {
                         return;
                     }
                     else {
-                        std::size_t current_count = result->first.fetch_add(1, std::memory_order_acq_rel) + 1;
+                        std::size_t current_count = result->first.fetch_add(1, std::memory_order_seq_cst) + 1;
                         bool try_resume_from_this = false;
                         if (current_count > n) {
                             return;
@@ -539,7 +539,7 @@ namespace coflux {
                         }
                         if (try_resume_from_this) {
                             stop_source_.request_stop();
-                            if (!already_suspend_.load(std::memory_order_acquire)) {
+                            if (!already_suspend_.load(std::memory_order_seq_cst)) {
                                 return;
                             }
                             std::coroutine_handle<> handle_to_resume = continuation_.exchange(nullptr);
@@ -567,8 +567,8 @@ namespace coflux {
                     }
                 }
 
-                already_suspend_.store(true, std::memory_order_release);
-                if (result->first.load(std::memory_order_acquire) >= n && continuation_.exchange(nullptr)) {
+                already_suspend_.store(true, std::memory_order_seq_cst);
+                if (result->first.load(std::memory_order_seq_cst) >= n && continuation_.exchange(nullptr)) {
                     return false;
                 }
                 else {
